@@ -51,7 +51,7 @@ npx -y @deepseek-ai/dsh web
 
 ## 兼容性
 
-目标运行环境是 DSH Desktop 和原生 Web profile。`dsh.client.platform: "web"` 表示浏览器端部分的目标平台，不代表只能从 GitHub 安装。远程浏览器实际操作的是运行 DSH 的那台机器，其 npm/pnpm 操作也发生在对应的 Host/profile 上。
+插件管理器已验证支持 **DeepSeek Harness（DSH）桌面版** 以及同一应用的原生 Web profile。`dsh.client.platform: "web"` 表示浏览器端部分的目标平台，不代表只能从 GitHub 安装。远程浏览器实际操作的是运行 DSH 的那台机器，其 npm/pnpm 操作也发生在对应的 Host/profile 上。
 
 Windows 原生 Web 端会按以下顺序寻找 pnpm：`DSH_PNPM_BIN`、当前 profile/共享 DSH pnpm 包、`PNPM_HOME`/npm 全局目录、PATH，最后尝试 Node.js 自带的 Corepack。直接运行 `.exe`/pnpm 脚本，避免 `C:\\Program Files` 这类路径被 shell 截断；需要运行 `.cmd` 时会自动加引号。命令输出优先按 UTF-8 解码，检测到 Windows GBK/GB18030 输出时自动回退，避免中文错误变成乱码。如果这些位置都没有 pnpm，请安装 Node.js/Corepack，或把 `DSH_PNPM_BIN` 设置为完整的 `pnpm.cmd` 路径，然后重启 Web 进程。
 
