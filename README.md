@@ -1,5 +1,11 @@
 # DSH Plugin Manager
 
+<div align="right">
+
+[English](README.md) · [中文](README.zh.md)
+
+</div>
+
 An independently publishable DSH bundle that adds a categorized plugin manager to **Settings → Plugins**.
 
 This repository is intentionally shaped like a normal DSH community plugin:
@@ -10,6 +16,12 @@ This repository is intentionally shaped like a normal DSH community plugin:
 - `lib/` contains the already-built Host and Client artifacts;
 - GitHub is the source, documentation, and `dsh-plugin` market-discovery page;
 - npm is the normal installation and update channel.
+
+## Screenshots
+
+![Plugin Manager tab — categorized bundle list](./assets/screenshots/plugin-manager-tab.png)
+
+![Plugin Market search — `dsh` topic discovery](./assets/screenshots/plugin-market-search.png)
 
 ## What it provides
 

@@ -1,5 +1,11 @@
 # DSH 插件管理器
 
+<div align="right">
+
+[English](README.md) · [中文](README.zh.md)
+
+</div>
+
 这是一个可独立发布的 DSH 组合包，在 **设置 → 插件** 中增加分类插件管理器。
 
 这个仓库按照社区插件的标准形态组织：
@@ -10,6 +16,12 @@
 - `lib/` 保存已经构建并验证过的 Host/Client 产物；
 - GitHub 用于源码、文档和 `dsh-plugin` 市场发现；
 - npm 是普通用户安装和更新的渠道。
+
+## 界面预览
+
+![插件管理 Tab — 按分类展示已安装的组合包](./assets/screenshots/plugin-manager-tab.png)
+
+![插件市场搜索 — `dsh` 主题仓库发现](./assets/screenshots/plugin-market-search.png)
 
 ## 功能
 
