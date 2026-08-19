@@ -54,6 +54,7 @@ export declare const zh: {
     restartLater: string;
     restartDeferred: string;
     restarting: string;
+    restartScheduled: string;
     restartFailed: string;
 };
 /** English copy. */

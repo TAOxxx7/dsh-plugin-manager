@@ -34,6 +34,8 @@ const textFiles = [
   'lib/remote.js',
   'lib/invariant.js',
   'lib/typert.host.js',
+  'lib/types/client/PluginManagerSettingsTab.d.ts',
+  'lib/types/invariant.d.ts',
   'src/host/index.ts',
   'src/host/invariant.ts',
   'src/client/index.ts',

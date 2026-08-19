@@ -56,6 +56,7 @@ export const zh = {
   restartLater: '稍后重启',
   restartDeferred: '插件已安装，稍后重启当前 DSH 运行时后生效。',
   restarting: '正在重启 DSH 运行时…',
+  restartScheduled: 'Web 运行时正在重启，当前请求断开是正常现象，客户端会自动恢复连接。',
   restartFailed: '重启请求失败。',
 } satisfies Record<string, string>
 
@@ -113,5 +114,6 @@ export const en: Record<PluginManagerLocaleKey, string> = {
   restartLater: 'Later',
   restartDeferred: 'Plugin installed. It will take effect after the next restart of the current DSH runtime.',
   restarting: 'Restarting the DSH runtime…',
+  restartScheduled: 'The Web runtime is restarting. The disconnected request is expected, and the client will reconnect automatically.',
   restartFailed: 'Restart request failed.',
 }

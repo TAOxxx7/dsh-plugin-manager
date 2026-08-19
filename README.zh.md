@@ -31,6 +31,7 @@
 - 市场仓库有正式 npm 包时优先从 npm 安装；
 - 没有 npm 发布时回退到 GitHub 源码安装；
 - 卸载、单个更新、更新检查和启动时自动检查；
+- 对带语义化版本标签的 GitHub 源码插件检查 Releases；没有 Release 时对未固定 commit 的源码回退到最新提交比较；
 - 捕获 pnpm 构建许可错误，并提供明确的允许/重试流程；
 - 安装完成后询问是否立即重启生效；
 - DSH Desktop 与 `npx @deepseek-ai/dsh web` 使用同一套 profile 逻辑。
@@ -48,6 +49,8 @@ npx -y @deepseek-ai/dsh web
 ```
 
 安装新版本后，需要重启当前 DSH 进程才能加载新的组合层；从市场安装成功后，设置页会询问是否立即重启。
+
+原生 Web 重启会替换当前 Node 进程。根据浏览器时序，触发重启的 HTTP 请求可能显示为 `Failed to fetch`；当前 `lib/client.js` 会仅把 Web 端这种预期断连识别为重启过程，并显示正在恢复连接。发布时请确保 `lib/index.js` 与 `lib/client.js` 来自同一个版本。
 
 ## 兼容性
 

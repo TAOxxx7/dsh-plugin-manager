@@ -25,4 +25,8 @@ Publish this package as a public npm DSH bundle and publish the same directory a
 8. Install the published version into a disposable Web profile and run `dsh --dump-config` or `dsh web`.
 9. Confirm **Settings → Plugins → Plugin manager** loads and market results prefer npm packages.
 
+For GitHub-only distribution, create semver Release tags such as `v0.1.2`. The Host checks those Releases for source dependencies, including pinned commit installs; without a semver Release, only unpinned GitHub sources can use the repository-head fallback.
+
+For the restart smoke test, publish the matching `lib/index.js` and `lib/client.js` together. A native Web restart can close the triggering HTTP request; the updated client treats a Web-only `Failed to fetch` as the expected process replacement and reports that the runtime is reconnecting.
+
 The `lib/` artifacts are intentionally prebuilt and are the release source of truth for this handoff. Do not force a rebuild from the Harness monorepo during publication unless you are deliberately preparing a new artifact release.

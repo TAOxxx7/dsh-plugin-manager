@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react';
-import type { PluginManagerSnapshot, PluginMarketResult, PluginOperationResult } from '@deepseek-ai/dsh-host-plugin-manager/types';
+import type { PluginManagerSnapshot, PluginMarketResult, PluginOperationResult } from 'dsh-plugin-manager-community/types';
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots';
 /** Business face bound by the registration side of the Settings slot. */
 export interface PluginManagerSettingsTabInjected {

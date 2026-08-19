@@ -25,6 +25,7 @@ import type {
 export type * from './types.ts'
 
 const GITHUB_API = 'https://api.github.com/search/repositories'
+const GITHUB_REPOSITORY_API = 'https://api.github.com/repos'
 const MAX_OUTPUT_BYTES = 64 * 1024
 const MAX_MARKET_ITEMS = 30
 const CHECK_TIMEOUT_MS = 30_000
@@ -126,6 +127,14 @@ interface GithubPayload {
   readonly message?: unknown
 }
 
+interface ComparableVersion {
+  readonly major: number
+  readonly minor: number
+  readonly patch: number
+  readonly prerelease: readonly (number | string)[]
+  readonly display: string
+}
+
 /** Guard an unknown JSON value before reading a property from it. */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -139,6 +148,45 @@ function asString(value: unknown): string {
 /** Convert a JSON value to a finite number or a safe fallback. */
 function asNumber(value: unknown, fallback = 0): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback
+}
+
+/** Parse the semver tags commonly used by GitHub releases (`v1.2.3` included). */
+function comparableVersion(value: string): ComparableVersion | undefined {
+  const match = value.trim().match(/^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/i)
+  if (match === null) return undefined
+  const prerelease = match[4] === undefined
+    ? []
+    : match[4].split('.').map(part => /^\d+$/.test(part) ? Number(part) : part)
+  return {
+    major: Number(match[1]),
+    minor: Number(match[2]),
+    patch: Number(match[3]),
+    prerelease,
+    display: `${Number(match[1])}.${Number(match[2])}.${Number(match[3])}${match[4] === undefined ? '' : `-${match[4]}`}`,
+  }
+}
+
+/** Compare two parsed semver values without depending on a package at runtime. */
+function compareVersions(left: ComparableVersion, right: ComparableVersion): number {
+  for (const key of ['major', 'minor', 'patch'] as const) {
+    if (left[key] !== right[key]) return left[key] > right[key] ? 1 : -1
+  }
+  if (left.prerelease.length === 0 && right.prerelease.length === 0) return 0
+  if (left.prerelease.length === 0) return 1
+  if (right.prerelease.length === 0) return -1
+  const length = Math.max(left.prerelease.length, right.prerelease.length)
+  for (let index = 0; index < length; index += 1) {
+    const a = left.prerelease[index]
+    const b = right.prerelease[index]
+    if (a === undefined) return -1
+    if (b === undefined) return 1
+    if (a === b) continue
+    if (typeof a === 'number' && typeof b === 'number') return a > b ? 1 : -1
+    if (typeof a === 'number') return -1
+    if (typeof b === 'number') return 1
+    return a > b ? 1 : -1
+  }
+  return 0
 }
 
 /** Normalize npm/Git repository metadata for a clickable Settings link. */
@@ -781,6 +829,28 @@ function isPinnedGithubSpec(spec: string): boolean {
   return /#[a-f0-9]{7,40}$/i.test(spec.trim())
 }
 
+/** Read the latest published GitHub Release tag, when the repository has one. */
+async function latestGithubRelease(repository: { readonly owner: string; readonly repo: string }): Promise<string> {
+  const response = await fetch(`${GITHUB_REPOSITORY_API}/${encodeURIComponent(repository.owner)}/${encodeURIComponent(repository.repo)}/releases/latest`, {
+    headers: {
+      accept: 'application/vnd.github+json',
+      'user-agent': 'dsh-plugin-manager',
+    },
+    signal: AbortSignal.timeout(CHECK_TIMEOUT_MS),
+  })
+  if (!response.ok) return ''
+  const payload = await response.json() as unknown
+  return isRecord(payload) ? asString(payload['tag_name']) : ''
+}
+
+/** Convert a newer GitHub Release tag into the common update row shape. */
+function githubReleaseUpdate(currentValue: string, releaseTag: string): PluginUpdate | undefined {
+  const current = comparableVersion(currentValue)
+  const latest = comparableVersion(releaseTag)
+  if (current === undefined || latest === undefined || compareVersions(latest, current) <= 0) return undefined
+  return { current: current.display, wanted: latest.display, latest: latest.display }
+}
+
 /** Read the current head commit of an unpinned GitHub repository. */
 async function latestGithubRevision(repository: { readonly owner: string; readonly repo: string }): Promise<string> {
   const url = new URL(`https://api.github.com/repos/${encodeURIComponent(repository.owner)}/${encodeURIComponent(repository.repo)}/commits`)
@@ -1125,7 +1195,11 @@ export class PluginManagerGateway extends TypertRemoteService {
     })
     child.unref()
     const exit = this.appExit()
-    queueMicrotask(() => {
+    // Let the current HTTP bridge finish writing the successful RPC response
+    // before the Web Host tears down its server. A microtask runs too early:
+    // the browser observes that intentional connection close as `Failed to
+    // fetch`, even though the replacement process was launched correctly.
+    setImmediate(() => {
       if (exit !== undefined) exit(0)
       else process.exit(0)
     })
@@ -1271,15 +1345,33 @@ export class PluginManagerGateway extends TypertRemoteService {
     return result
   }
 
-  /** Compare unpinned GitHub dependencies with the repository's current head. */
+  /** Compare GitHub dependencies with Releases and, when possible, the current head. */
   private async checkGithubUpdates(profileDir: string, manifest: ProfileManifest): Promise<Map<string, PluginUpdate>> {
     const result = new Map<string, PluginUpdate>()
     const specs = manifestDependencySpecs(manifest)
-    const candidates = [...specs.entries()].filter(([, spec]) => !isPinnedGithubSpec(spec) && githubRepository(spec) !== undefined)
+    const candidates = [...specs.entries()].filter(([, spec]) => githubRepository(spec) !== undefined)
     await Promise.all(candidates.map(async ([name, spec]) => {
       try {
         const repository = githubRepository(spec)
         if (repository === undefined) return
+        // A GitHub-only install may be pinned to a commit, so pnpm cannot
+        // compare it with a registry version. Prefer the repository's latest
+        // semver Release for every GitHub source, including pinned commits.
+        // Commit-head comparison remains the fallback for unpinned sources or
+        // repositories that do not publish semver Releases.
+        const packageManifest = await resolvePackageManifest(name, profileDir)
+        let releaseTag = ''
+        try {
+          releaseTag = await latestGithubRelease(repository)
+        } catch {
+          // Preserve the existing commit fallback when Releases are unavailable.
+        }
+        const releaseUpdate = githubReleaseUpdate(asString(packageManifest?.version), releaseTag)
+        if (releaseUpdate !== undefined) {
+          result.set(name, releaseUpdate)
+          return
+        }
+        if (isPinnedGithubSpec(spec)) return
         const current = githubRevision(await lockfileResolution(profileDir, name))
         if (current === '') return
         const latest = await latestGithubRevision(repository)

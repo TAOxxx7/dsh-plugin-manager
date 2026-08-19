@@ -35,6 +35,8 @@ Do not publish the parent Harness monorepo for this plugin. This folder is the p
 
 Create a public GitHub repository whose root is this directory. Push the same files, then add the `dsh-plugin` topic. The topic is only the market-discovery index; npm remains the normal install/update channel.
 
+If users may install directly from GitHub, publish semver Releases such as `v0.1.2`. The manager checks the latest semver Release for GitHub dependencies, including commit-pinned installs; an unpinned source without a usable semver Release falls back to the repository head. Non-semver Release names cannot be compared safely as versions.
+
 The repository root must keep these files together:
 
 - `package.json`
@@ -54,6 +56,8 @@ npx -y @deepseek-ai/dsh web
 ```
 
 Open **Settings → Plugins**. The Plugin manager tab should appear above the installed inventory. Search for `dsh-better-sidebar` or `modlens`; the market result should display the npm install target when the repository publishes one.
+
+When testing **Restart now** in the native Web profile, the process replaces itself. The triggering browser request may be reported as `Failed to fetch`; this is expected only when the new Web process comes back and the updated `lib/client.js` shows the reconnecting status. Keep `lib/index.js` and `lib/client.js` from the same package release.
 
 If pnpm reports an ignored native build (for example a dependency such as `node-pty`), review the exact package and approve only the reported build key before retrying. A GitHub source install can additionally trigger the package's `prepare` script; that is why ordinary users should receive the published npm tarball.
 

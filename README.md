@@ -31,6 +31,7 @@ This repository is intentionally shaped like a normal DSH community plugin:
 - npm-first installation when a market repository publishes a DSH bundle;
 - GitHub fallback for unpublished repositories;
 - uninstall, single-package update, update checking, and startup checks;
+- GitHub Release checks for source-installed plugins with semver tags, with commit-head fallback for unpinned sources;
 - explicit pnpm build approval/retry with captured diagnostics;
 - an install-complete restart prompt for Desktop and native Web;
 - the same active-profile behavior in DSH Desktop and `npx @deepseek-ai/dsh web`.
@@ -48,6 +49,8 @@ npx -y @deepseek-ai/dsh web
 ```
 
 After installing a newer package version, restart the current DSH process so the new bundle layer is loaded. The Settings tab asks about restarting after a successful market install.
+
+The native Web restart intentionally replaces the running Node process. Depending on browser timing, the HTTP request that triggered the restart can still surface as `Failed to fetch`; the current `lib/client.js` recognizes that Web-only disconnect as an expected restart and displays a reconnecting status. Publish `lib/index.js` and `lib/client.js` from the same release.
 
 ## Compatibility
 

@@ -35,6 +35,8 @@ npm publish --access public
 
 创建一个公开 GitHub 仓库，把当前目录作为仓库根目录推送，然后给仓库添加 `dsh-plugin` topic。topic 只负责市场发现；普通安装和更新仍然走 npm。
 
+如果用户可能直接从 GitHub 安装，请发布类似 `v0.1.2` 的语义化 Releases。管理器会为 GitHub 依赖（包括固定 commit 的安装）检查最新语义化 Release；没有可用语义化 Release 的未固定源码才回退到仓库最新提交。非语义化 Release 名称无法安全地进行版本比较。
+
 仓库根目录必须保留：
 
 - `package.json`
@@ -54,6 +56,8 @@ npx -y @deepseek-ai/dsh web
 ```
 
 打开 **设置 → 插件**，应当看到位于已安装清单上方的插件管理页。搜索 `dsh-better-sidebar` 或 `modlens` 时，如果对应仓库发布了 npm 包，市场结果应显示 npm 安装目标。
+
+测试原生 Web 的“立即重启”时，当前进程会自我替换；触发重启的浏览器请求可能显示 `Failed to fetch`。只要新的 Web 进程已经恢复，这属于预期断连；新版 `lib/client.js` 会显示正在恢复连接。请确保发布的 `lib/index.js` 与 `lib/client.js` 来自同一个版本。
 
 如果 pnpm 报告某个原生依赖需要构建（例如 `node-pty`），请先核对它报告的准确包名和构建键，只允许该构建键后再重试。GitHub 源码安装还可能执行插件本身的 `prepare`，因此普通用户应使用已发布的 npm tarball。
 

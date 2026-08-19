@@ -42,6 +42,19 @@ type MarketState =
   | { readonly status: 'error' }
   | { readonly status: 'ready'; readonly result: PluginMarketResult }
 
+/**
+ * A native Web restart intentionally closes the HTTP process that answered
+ * the request. Some browsers therefore reject the already-issued fetch even
+ * though the replacement DSH process has been launched successfully. Treat
+ * only that expected disconnect as success, and only for the Web profile;
+ * Desktop transport failures must remain visible to the user.
+ */
+function isExpectedWebRestartDisconnect(error: unknown, profileName: string): boolean {
+  if (profileName !== 'web') return false
+  const message = error instanceof Error ? error.message : String(error)
+  return /failed to fetch|networkerror|network request failed|load failed/i.test(message)
+}
+
 /** Normalize package manifest and market URLs to one comparable repository key. */
 function repositoryKey(value: string): string {
   let key = value.trim().toLocaleLowerCase().replace(/^git\+/, '')
@@ -244,6 +257,7 @@ export function PluginManagerSettingsTab({
   const [outputOpen, setOutputOpen] = useState(false)
   const [restartPrompt, setRestartPrompt] = useState(false)
   const [restartPending, setRestartPending] = useState(false)
+  const [restartProfileName, setRestartProfileName] = useState('')
 
   const interactionBusy = busy || restartPending
 
@@ -336,7 +350,10 @@ export function PluginManagerSettingsTab({
     }
     setPendingInstall('')
     runOperation(() => install(spec), item.fullName, result => {
-      if (result.success) setRestartPrompt(true)
+      if (result.success) {
+        setRestartProfileName(result.snapshot?.profileName ?? '')
+        setRestartPrompt(true)
+      }
     })
   }
 
@@ -381,11 +398,22 @@ export function PluginManagerSettingsTab({
       () => {
         setRestartPrompt(false)
         setRestartPending(false)
+        setRestartProfileName('')
       },
       error => {
         const message = errorText(error)
+        if (isExpectedWebRestartDisconnect(error, restartProfileName)) {
+          setRestartPrompt(false)
+          setRestartPending(false)
+          setRestartProfileName('')
+          setOperationError('')
+          setOperationOutput('')
+          setOperationMessage(t('restartScheduled'))
+          return
+        }
         setRestartPending(false)
         setRestartPrompt(false)
+        setRestartProfileName('')
         setOperationError(message)
         setOperationMessage(`${t('restartFailed')} ${message}`)
       },
@@ -394,6 +422,7 @@ export function PluginManagerSettingsTab({
 
   const deferRestart = (): void => {
     setRestartPrompt(false)
+    setRestartProfileName('')
     setOperationMessage(t('restartDeferred'))
   }
 

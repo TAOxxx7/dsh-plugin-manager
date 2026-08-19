@@ -25,4 +25,8 @@
 8. 在临时 Web profile 中安装已发布版本，并执行 `dsh --dump-config` 或 `dsh web`。
 9. 确认 **设置 → 插件 → 插件管理** 能加载，且市场结果优先使用 npm 包。
 
+如果只通过 GitHub 发布，请创建类似 `v0.1.2` 的语义化 Release 标签。Host 会为 GitHub 源码依赖（包括固定 commit 的安装）检查这些 Release；没有语义化 Release 时，只有未固定的 GitHub 源码可以回退到仓库最新提交比较。
+
+冒烟测试“立即重启”时，必须同时发布匹配版本的 `lib/index.js` 和 `lib/client.js`。原生 Web 会关闭触发重启的 HTTP 请求；新版客户端只会把 Web 端的 `Failed to fetch` 识别为预期的进程替换，并提示运行时正在恢复连接。
+
 `lib/` 中的产物已经预构建，是本次交接的发布事实来源。发布时不要强制回到 Harness monorepo 重建，除非你明确要制作新的构建版本。
