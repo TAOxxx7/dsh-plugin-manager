@@ -1,0 +1,364 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 900px;
+  color: var(--dsw-alias-label-primary);
+}
+
+.toolbar,
+.marketSearch {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 220px;
+  min-width: 160px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.search > svg {
+  position: absolute;
+  left: 11px;
+  pointer-events: none;
+}
+
+.search input,
+.toolbar select {
+  box-sizing: border-box;
+  height: 34px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 7px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 13px;
+}
+
+.search input {
+  width: 100%;
+  padding: 0 10px 0 34px;
+}
+
+.toolbar select {
+  min-width: 130px;
+  padding: 0 8px;
+}
+
+.toolbar button,
+.marketSearch button,
+.actions button,
+.failure button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 32px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 7px;
+  padding: 0 10px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.toolbar button:hover,
+.marketSearch button:hover,
+.actions button:hover,
+.failure button:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+button:disabled {
+  cursor: default;
+  opacity: .55;
+}
+
+.status,
+.hint,
+.notice,
+.rateLimit,
+.failure,
+.description,
+.topics {
+  margin: 0;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.progressRow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+}
+
+.installProgress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+}
+
+.progress {
+  width: 180px;
+  height: 6px;
+  accent-color: var(--dsw-alias-state-business-primary);
+}
+
+.notice {
+  border-radius: 7px;
+  padding: 9px 11px;
+  background: color-mix(in srgb, var(--dsw-alias-state-warning-primary) 10%, transparent);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.failure {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.installedTag {
+  margin: 0;
+  border-radius: 5px;
+  padding: 1px 6px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-state-success-primary);
+  font-size: 11px;
+  line-height: 17px;
+}
+
+.restartOverlay {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: color-mix(in srgb, #000 40%, transparent);
+}
+
+.restartDialog {
+  width: min(420px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 12px;
+  padding: 18px;
+  background: var(--dsw-alias-bg-layer-3);
+  box-shadow: 0 18px 55px color-mix(in srgb, #000 30%, transparent);
+}
+
+.restartDialog h3 {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.group,
+.market {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+/* Keep the market at the top so a new search never requires scrolling past
+ * the installed inventory. */
+.market {
+  order: -1;
+}
+
+.group h3,
+.market h3 {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 9px;
+  padding: 12px;
+  background: var(--dsw-alias-bg-layer-3);
+}
+
+/* Bundle implementation packages are shown for transparency but are not
+ * independent plugins. Keep the whole card visually disabled, not just its
+ * action buttons. */
+.bundleManaged {
+  opacity: .58;
+}
+
+.cardHeader,
+.cardTitleBlock,
+.meta,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.cardHeader {
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.cardTitleBlock {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.cardTitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.version,
+.category,
+.stars,
+.fullName,
+.meta,
+.topics,
+.rateLimit {
+  font-size: 11px;
+  line-height: 17px;
+}
+
+.version,
+.category,
+.stars {
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.enabled,
+.disabled {
+  border-radius: 5px;
+  padding: 1px 6px;
+  background: var(--dsw-alias-bg-layer-1);
+}
+
+.enabled {
+  color: var(--dsw-alias-state-success-primary);
+}
+
+.disabled {
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.category,
+.updateTag {
+  border-radius: 5px;
+  padding: 1px 6px;
+  background: var(--dsw-alias-bg-layer-1);
+}
+
+.updateTag {
+  color: var(--dsw-alias-state-business-primary);
+}
+
+.description {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.meta {
+  flex-wrap: wrap;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.meta a,
+.fullName {
+  color: var(--dsw-alias-state-business-primary);
+  text-decoration: none;
+}
+
+.actions {
+  justify-content: flex-end;
+  margin-top: auto;
+}
+
+.actions .danger {
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.topics {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.output {
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 7px;
+  padding: 8px 10px;
+  background: var(--dsw-alias-bg-layer-1);
+}
+
+.output summary {
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.output pre {
+  max-height: 240px;
+  overflow: auto;
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--ds-font-family-code);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 680px) {
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

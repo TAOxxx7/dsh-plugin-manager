@@ -1,0 +1,5 @@
+# One standalone package owns both faces of the plugin manager.
+# The package's dsh.client declaration loads ./client in native Web clients.
+- insert:
+    - id: plugin-manager
+      name: 'dsh-plugin-manager-community'

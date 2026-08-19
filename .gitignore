@@ -1,0 +1,11 @@
+node_modules/
+.pnpm-store/
+*.tgz
+.artifacts/
+.DS_Store
+Thumbs.db
+.npmrc
+src/host/types.js
+src/host/types.js.map
+src/host/types.d.ts
+src/host/types.d.ts.map

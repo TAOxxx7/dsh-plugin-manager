@@ -1,0 +1,61 @@
+/** Copy dictionaries for the desktop plugin manager Settings tab. */
+export type PluginManagerLocaleKey = keyof typeof zh;
+/** Simplified Chinese copy. */
+export declare const zh: {
+    tab: string;
+    title: string;
+    unavailable: string;
+    backendUnavailable: string;
+    backendUnavailableAction: string;
+    installed: string;
+    alreadyInstalled: string;
+    allCategories: string;
+    searchInstalled: string;
+    refresh: string;
+    checkUpdates: string;
+    checking: string;
+    checked: string;
+    noInstalled: string;
+    noMatch: string;
+    update: string;
+    remove: string;
+    install: string;
+    repository: string;
+    bundled: string;
+    externalBundle: string;
+    bundleManaged: string;
+    enabled: string;
+    disabled: string;
+    updateAvailable: string;
+    market: string;
+    marketHint: string;
+    installTarget: string;
+    marketSearch: string;
+    marketQuery: string;
+    marketEmpty: string;
+    stars: string;
+    updated: string;
+    confirmInstall: string;
+    confirmInstallAction: string;
+    installing: string;
+    allowBuild: string;
+    cancel: string;
+    confirmRemove: string;
+    operationRunning: string;
+    operationSuccess: string;
+    operationFailed: string;
+    output: string;
+    retry: string;
+    error: string;
+    rateLimit: string;
+    restartTitle: string;
+    restartPrompt: string;
+    restartNow: string;
+    restartLater: string;
+    restartDeferred: string;
+    restarting: string;
+    restartFailed: string;
+};
+/** English copy. */
+export declare const en: Record<PluginManagerLocaleKey, string>;
+//# sourceMappingURL=locales.d.ts.map

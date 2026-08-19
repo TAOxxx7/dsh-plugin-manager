@@ -1,0 +1,12 @@
+node_modules/
+.pnpm-store/
+*.tgz
+.artifacts/
+.git/
+.gitignore
+.npmignore
+scripts/rename-package.mjs
+src/host/types.js
+src/host/types.js.map
+src/host/types.d.ts
+src/host/types.d.ts.map

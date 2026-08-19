@@ -1,0 +1,48 @@
+# DSH Plugin Manager
+
+An independently publishable DSH bundle that adds a categorized plugin manager to **Settings → Plugins**.
+
+This repository is intentionally shaped like a normal DSH community plugin:
+
+- the root `package.json` is the installable npm package;
+- `dsh.bundle.patch` mounts the Host gateway;
+- `dsh.client` loads the browser Settings tab in native Web clients;
+- `lib/` contains the already-built Host and Client artifacts;
+- GitHub is the source, documentation, and `dsh-plugin` market-discovery page;
+- npm is the normal installation and update channel.
+
+## What it provides
+
+- categories for every installed profile package;
+- GitHub `dsh-plugin` market search;
+- duplicate-install detection;
+- npm-first installation when a market repository publishes a DSH bundle;
+- GitHub fallback for unpublished repositories;
+- uninstall, single-package update, update checking, and startup checks;
+- explicit pnpm build approval/retry with captured diagnostics;
+- an install-complete restart prompt for Desktop and native Web;
+- the same active-profile behavior in DSH Desktop and `npx @deepseek-ai/dsh web`.
+
+## Install after publishing
+
+Replace the package name below if the publisher renames it:
+
+```sh
+dsh plugin --profile desktop add dsh-plugin-manager-community@latest
+
+# Native Web profile
+npx -y @deepseek-ai/dsh plugin --profile web add dsh-plugin-manager-community@latest
+npx -y @deepseek-ai/dsh web
+```
+
+After installing a newer package version, restart the current DSH process so the new bundle layer is loaded. The Settings tab asks about restarting after a successful market install.
+
+## Compatibility
+
+The bundle is intended for DSH Desktop and the native Web profile. The `dsh.client.platform: "web"` declaration describes the browser face; it is not a GitHub-only installation mode. A remote browser still controls the Host/profile running the DSH process, so package operations occur on that machine.
+
+## Development note
+
+`lib/` is the release artifact copied from the verified Harness build. `src/` is included for review and future maintenance. The current source mirror is kept aligned with the Harness implementation; the handoff instructions publish the verified artifact directly and do not require a Harness monorepo checkout.
+
+See [`HANDOFF.md`](HANDOFF.md) and [`PUBLISH.md`](PUBLISH.md) for the exact publishing checklist.
