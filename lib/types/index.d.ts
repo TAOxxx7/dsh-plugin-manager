@@ -3,6 +3,15 @@ import type { Context } from '@deepseek-ai/cordis';
 import { TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol';
 import type { PluginManagerSnapshot, PluginMarketResult, PluginOperationResult } from './types.ts';
 export type * from './types.ts';
+/**
+ * Decode output produced by Windows command shells.
+ *
+ * `cmd.exe` commonly uses the system GBK/GB18030 code page while Node's
+ * streams are otherwise treated as UTF-8. Decoding those bytes as UTF-8 turns
+ * Chinese diagnostics into `����`. Keep valid UTF-8 untouched and only use
+ * GB18030 when UTF-8 produced replacement characters.
+ */
+export declare function decodeCommandOutput(value: Uint8Array): string;
 /** Gateway for inventory, market search, and active-profile package operations. */
 export declare class PluginManagerGateway extends TypertRemoteService {
     static inject: string[];

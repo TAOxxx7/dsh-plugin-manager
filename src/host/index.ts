@@ -1,11 +1,13 @@
 /** Active-profile package management exposed to the Plugins Settings tab. */
 
 import { spawn } from 'node:child_process'
+import { existsSync, statSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { homedir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { delimiter, dirname, join } from 'node:path'
 import { PassThrough } from 'node:stream'
+import { TextDecoder } from 'node:util'
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/cordis-plugin-loader'
 import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
@@ -153,29 +155,148 @@ function errorMessage(error: unknown): string {
   return message.length > 240 ? `${message.slice(0, 237)}...` : message
 }
 
-/** Read a stream to a bounded UTF-8 string so a package install cannot fill memory. */
+/**
+ * Decode output produced by Windows command shells.
+ *
+ * `cmd.exe` commonly uses the system GBK/GB18030 code page while Node's
+ * streams are otherwise treated as UTF-8. Decoding those bytes as UTF-8 turns
+ * Chinese diagnostics into `����`. Keep valid UTF-8 untouched and only use
+ * GB18030 when UTF-8 produced replacement characters.
+ */
+export function decodeCommandOutput(value: Uint8Array): string {
+  const buffer = Buffer.from(value)
+  const utf8 = buffer.toString('utf8')
+  if (!utf8.includes('\uFFFD')) return utf8
+  try {
+    const gb18030 = new TextDecoder('gb18030').decode(buffer)
+    const utf8Replacements = (utf8.match(/\uFFFD/g) ?? []).length
+    const gb18030Replacements = (gb18030.match(/\uFFFD/g) ?? []).length
+    return gb18030Replacements < utf8Replacements ? gb18030 : utf8
+  } catch {
+    return utf8
+  }
+}
+
+/** Read a stream to a bounded string so a package install cannot fill memory. */
 async function collectOutput(stream: NodeJS.ReadableStream): Promise<string> {
-  const chunks: string[] = []
+  const chunks: Buffer[] = []
   let bytes = 0
   let truncated = false
   for await (const chunk of stream as AsyncIterable<Uint8Array | string>) {
-    const text = typeof chunk === 'string' ? chunk : Buffer.from(chunk).toString('utf8')
+    const buffer = typeof chunk === 'string' ? Buffer.from(chunk, 'utf8') : Buffer.from(chunk)
     const remaining = MAX_OUTPUT_BYTES - bytes
     if (remaining <= 0) {
       truncated = true
       continue
     }
-    const encoded = Buffer.from(text)
-    if (encoded.byteLength <= remaining) {
-      chunks.push(text)
-      bytes += encoded.byteLength
+    if (buffer.byteLength <= remaining) {
+      chunks.push(buffer)
+      bytes += buffer.byteLength
     } else {
-      chunks.push(encoded.subarray(0, remaining).toString('utf8'))
+      chunks.push(buffer.subarray(0, remaining))
       bytes = MAX_OUTPUT_BYTES
       truncated = true
     }
   }
-  return `${chunks.join('')}${truncated ? '\n... output truncated ...' : ''}`
+  return `${decodeCommandOutput(Buffer.concat(chunks))}${truncated ? '\n... output truncated ...' : ''}`
+}
+
+interface ResolvedPnpmCommand {
+  readonly command?: string
+  readonly prefixArgs: readonly string[]
+  readonly error?: string
+}
+
+function isFile(path: string): boolean {
+  try {
+    return existsSync(path) && statSync(path).isFile()
+  } catch {
+    return false
+  }
+}
+
+function executableNames(name: string): readonly string[] {
+  if (process.platform !== 'win32' || /\.[^\\/]+$/.test(name)) return [name]
+  return [name, `${name}.cmd`, `${name}.exe`, `${name}.bat`]
+}
+
+function findExecutableOnPath(name: string): string | undefined {
+  const pathValue = process.env.Path ?? process.env.PATH ?? ''
+  for (const directory of pathValue.split(delimiter).filter(Boolean)) {
+    for (const candidate of executableNames(name)) {
+      const path = join(directory, candidate)
+      if (isFile(path)) return path
+    }
+  }
+  return undefined
+}
+
+function findInDirectories(name: string, directories: readonly string[]): string | undefined {
+  for (const directory of directories) {
+    if (directory.trim() === '') continue
+    for (const candidate of executableNames(name)) {
+      const path = join(directory, candidate)
+      if (isFile(path)) return path
+    }
+  }
+  return undefined
+}
+
+/**
+ * Resolve pnpm without assuming that the Web server inherited the user's
+ * interactive shell PATH. Native Web launchers frequently run with a reduced
+ * environment, while pnpm is installed in npm's global directory or exposed
+ * only through Corepack.
+ */
+function resolvePnpmCommand(profileDir: string): ResolvedPnpmCommand {
+  const explicit = process.env.DSH_PNPM_BIN?.trim()
+  if (explicit !== undefined && explicit !== '') {
+    const normalized = explicit.replace(/^"(.*)"$/, '$1')
+    const command = process.platform === 'win32' && !/[\\/]/.test(normalized)
+      ? findExecutableOnPath(normalized) ?? normalized
+      : normalized
+    return { command, prefixArgs: [] }
+  }
+
+  const nodeDirectory = dirname(process.execPath)
+  const npmPrefix = process.env.npm_config_prefix?.trim() ?? ''
+  const appData = process.env.APPDATA?.trim() ?? ''
+  const localAppData = process.env.LOCALAPPDATA?.trim() ?? ''
+  const pnpmHome = process.env.PNPM_HOME?.trim() ?? ''
+  const sharedNodeModules = join(dirname(profileDir), 'node_modules')
+  const pnpmDirectories = [
+    join(profileDir, 'node_modules', '.bin'),
+    join(sharedNodeModules, '.bin'),
+    pnpmHome,
+    npmPrefix,
+    appData === '' ? '' : join(appData, 'npm'),
+    localAppData === '' ? '' : join(localAppData, 'pnpm'),
+    nodeDirectory,
+  ]
+  const localPnpm = findInDirectories('pnpm', pnpmDirectories)
+  if (localPnpm !== undefined) return { command: localPnpm, prefixArgs: [] }
+
+  // DSH profiles share a bundled pnpm package one directory above the active
+  // profile. Run its script with the current Node executable when no shim was
+  // linked into PATH; this keeps Web installs on the DSH-tested pnpm version.
+  const bundledPnpm = [
+    join(profileDir, 'node_modules', 'pnpm', 'bin', 'pnpm.cjs'),
+    join(sharedNodeModules, 'pnpm', 'bin', 'pnpm.cjs'),
+  ].find(isFile)
+  if (bundledPnpm !== undefined) return { command: process.execPath, prefixArgs: [bundledPnpm] }
+
+  const pathPnpm = findExecutableOnPath('pnpm')
+  if (pathPnpm !== undefined) return { command: pathPnpm, prefixArgs: [] }
+
+  // Corepack ships with supported Node.js installations and can provision
+  // pnpm on demand even when pnpm.cmd itself is absent from PATH.
+  const corepack = findInDirectories('corepack', [nodeDirectory]) ?? findExecutableOnPath('corepack')
+  if (corepack !== undefined) return { command: corepack, prefixArgs: ['pnpm'] }
+
+  return {
+    prefixArgs: [],
+    error: 'pnpm was not found. Install pnpm with Corepack or npm, add it to PATH, or set DSH_PNPM_BIN to the full path of pnpm.cmd, then restart the Web process.',
+  }
 }
 
 /**
@@ -192,12 +313,25 @@ class WebPnpm implements PnpmRunner {
   run(args: readonly string[], signal?: AbortSignal): PnpmHandle {
     const fallbackStdout = new PassThrough()
     const fallbackStderr = new PassThrough()
-    const command = process.env.DSH_PNPM_BIN?.trim()
-      || (process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm')
-    const child = spawn(command, [...args], {
+    const resolved = resolvePnpmCommand(this.profileDir)
+    if (resolved.command === undefined) {
+      const message = `${resolved.error ?? 'pnpm is unavailable.'}\n`
+      queueMicrotask(() => fallbackStderr.end(message))
+      return {
+        stdout: fallbackStdout,
+        stderr: fallbackStderr,
+        done: Promise.resolve({ exitCode: 1, signal: null }),
+        cancel: () => { fallbackStderr.end() },
+      }
+    }
+    const shellScript = process.platform === 'win32' && /\.(?:cmd|bat)$/i.test(resolved.command)
+    const command = shellScript && resolved.command.includes(' ')
+      ? `"${resolved.command}"`
+      : resolved.command
+    const child = spawn(command, [...resolved.prefixArgs, ...args], {
       cwd: this.profileDir,
       env: { ...process.env, CI: 'true' },
-      shell: process.platform === 'win32',
+      shell: shellScript,
       windowsHide: true,
       stdio: ['ignore', 'pipe', 'pipe'],
     })

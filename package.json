@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-manager-community",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "DSH Settings plugin manager bundle for Desktop and native Web profiles",
   "type": "module",
   "main": "lib/index.js",
